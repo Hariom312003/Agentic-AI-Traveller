@@ -36,7 +36,19 @@ def run_validator_agent(state: TripState) -> dict:
         if trip_request.budget_amount and budget:
             budget_status = "over_budget" if budget.total > trip_request.budget_amount else "within_budget"
 
+        # No new set of activities can fix a budget that the fixed costs already exceed.
+        unfixable = False
+        if trip_request.budget_amount and budget:
+            unfixable = budget.fixed_costs() > trip_request.budget_amount * 1.15
+        if unfixable:
+            for issue in issues:
+                if issue.category.value == "budget_overflow":
+                    issue.message += (
+                        f". Flights, hotels, meals and local transport alone come to about {budget.fixed_costs():,.0f}"
+                    )
+
         report = ValidationReport(
+            budget_unfixable=unfixable,
             is_valid=not any(i.severity.value == "critical" for i in issues),
             issues=issues,
             duplicate_count=duplicate_count,

@@ -70,14 +70,15 @@ def build_rewards_summary(budget: BudgetBreakdown) -> RewardsSummary:
             is_illustrative=True,
         ))
 
-    # forex is relevant to the whole trip whenever there's any international-shaped spend
+    # No home country is collected, so a foreign-exchange saving cannot be claimed:
+    # the tip is shown without a figure.
     forex_entry = catalogue.get("Forex / International Spend")
     if forex_entry and budget.total > 0:
         recommendations.append(RewardRecommendation(
             category="Forex / International Spend",
             instrument=forex_entry["instrument"],
-            reason=f"{forex_entry['typical_benefit']}. {forex_entry['notes']}.",
-            estimated_savings=round(budget.total * 0.02, 2),
+            reason=f"Only for trips abroad. {forex_entry['typical_benefit']}.",
+            estimated_savings=0.0,
             currency=budget.currency,
             is_illustrative=True,
         ))

@@ -82,7 +82,10 @@ def run_evaluator_agent(state: TripState) -> dict:
         # Decide if we need to replan
         replan = False
         replan_reason = None
-        if score < 8.5 and attempts < 3:
+        # Points lost to fixed costs cannot be won back by replanning.
+        report = state.get("validation_report")
+        unwinnable = 2.5 - scores.get("budget", 2.5) if report and report.budget_unfixable else 0.0
+        if score + unwinnable < 8.5 and attempts < 3:
             replan = True
             replan_reason = f"Itinerary evaluation score was {score:.2f}/10.0 (below threshold 8.5). Critic Feedback: {feedback or 'None'}"
             

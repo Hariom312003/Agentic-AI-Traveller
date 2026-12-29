@@ -46,6 +46,8 @@ Hard rules:
 - If told there is NO curated knowledge base for this destination, you may use your own world knowledge freely, but schedule real, famous attractions and restaurants (never use generic templates like 'visit a museum' or 'walk downtown').
 - Every day should have at least one activity in morning, afternoon, and evening; night is optional.
 - Respect the traveler's stated budget tier, interests, and pace.
+- `estimated_cost` is the entry or activity fee for ONE traveler in the budget's currency (0 if free).
+  Do not include meals, hotels, flights or local transport; those are estimated separately.
 - `category` must be one of: attraction, food, transport, shopping, nightlife, rest,
   adventure, culture, nature, other.
 - `time_slot` must be one of: morning, afternoon, evening, night.

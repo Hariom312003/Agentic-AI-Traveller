@@ -54,6 +54,7 @@ def render() -> None:
             st.caption(status_labels.get(validation.get("budget_status"), ""))
 
     st.markdown("### Line-item breakdown")
+    st.caption("Estimates from typical prices, not live quotes. Meals and local transport are daily averages.")
     df = pd.DataFrame([
         {"Category": k.replace("_", " ").title(), "Amount": v}
         for k, v in budget.items() if isinstance(v, (int, float)) and k not in ("total",)
@@ -67,13 +68,17 @@ def render() -> None:
         st.markdown("### Reward & savings ideas")
         st.caption(rewards.get("disclaimer", ""))
         for rec in rewards["recommendations"]:
+            savings = (
+                f"~{rec['estimated_savings']:,.0f} {rec['currency']} potential savings"
+                if rec["estimated_savings"] > 0 else ""
+            )
             with st.container():
                 st.markdown(
                     f"""<div class="at-card">
                         <b>{rec['category']}</b> — {rec['instrument']}<br/>
                         <span style="color:{COLORS['ink_soft']}; font-size:0.9rem;">{rec['reason']}</span><br/>
                         <span class="at-mono" style="color:{COLORS['teal_dark']};">
-                            ~{rec['estimated_savings']:,.0f} {rec['currency']} potential savings
+                            {savings}
                         </span>
                     </div>""",
                     unsafe_allow_html=True,

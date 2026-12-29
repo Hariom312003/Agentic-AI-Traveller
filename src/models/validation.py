@@ -38,9 +38,13 @@ class ValidationReport(BaseModel):
     budget_status: str = "within_budget"  # within_budget | over_budget | unknown
     route_efficiency_score: float | None = None  # 0..1, higher is better
     grounded_ratio: float | None = None  # fraction of activities sourced from knowledge base
+    budget_unfixable: bool = False  # flights, hotels and meals alone exceed the budget
 
     def critical_issues(self) -> list[ValidationIssue]:
         return [i for i in self.issues if i.severity == IssueSeverity.CRITICAL]
 
     def needs_replan(self) -> bool:
-        return len(self.critical_issues()) > 0
+        return any(
+            not (self.budget_unfixable and i.category == IssueCategory.BUDGET_OVERFLOW)
+            for i in self.critical_issues()
+        )

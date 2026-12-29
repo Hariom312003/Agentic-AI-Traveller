@@ -24,6 +24,12 @@ from src.monitoring.telemetry import track_agent
 _HOTEL_NIGHTLY_INR = {"budget": 1800, "mid_range": 4500, "luxury": 12000}
 _FLIGHT_ESTIMATE_INR = {"budget": 6000, "mid_range": 12000, "luxury": 30000}
 _BUDGET_CATEGORY_COST_INR = {"free": 0, "low-cost entry": 200, "budget": 300, "mid-range": 900, "high": 2500}
+# Meals are suggested inside activity descriptions rather than listed as paid
+# activities, so meals and local transport get a daily estimate.
+_MEALS_PER_PERSON_DAY_INR = {"budget": 600, "mid_range": 1200, "luxury": 3500}
+_LOCAL_TRANSPORT_PER_DAY_INR = {"budget": 500, "mid_range": 1200, "luxury": 4000}  # per car of up to 4
+# Approximate fixed rates (late 2026). The breakdown is an estimate, not a quote.
+_INR_PER_UNIT = {"INR": 1.0, "USD": 92.0, "EUR": 100.0, "GBP": 121.0}
 
 
 def _style_tier(travel_style: str | None) -> str:
@@ -35,20 +41,25 @@ def _style_tier(travel_style: str | None) -> str:
     return "mid_range"
 
 
-def _estimate_activity_cost(activity, tier: str) -> float:
+def _estimate_activity_cost(activity, tier: str, rate: float) -> float:
     if activity.estimated_cost is not None:
         return activity.estimated_cost
     budget_hint = (activity.notes or "").lower()
     for key, value in _BUDGET_CATEGORY_COST_INR.items():
         if key in budget_hint:
-            return float(value)
+            return value / rate
     defaults = {"budget": 250.0, "mid_range": 600.0, "luxury": 1500.0}
-    return defaults[tier] if activity.category != ActivityCategory.TRANSPORT else defaults[tier] * 0.4
+    value = defaults[tier] if activity.category != ActivityCategory.TRANSPORT else defaults[tier] * 0.4
+    return value / rate
 
 
 def estimate_budget(itinerary: Itinerary, travelers_count: int, travel_style: str | None, currency: str) -> BudgetBreakdown:
     tier = _style_tier(travel_style)
     nights = max(itinerary.duration_days - 1, 0)
+    days = max(itinerary.duration_days, 1)
+    if currency.upper() not in _INR_PER_UNIT:
+        currency = "INR"  # never label rupee estimates as another currency
+    rate = _INR_PER_UNIT[currency.upper()]
 
     activities_total = 0.0
     shopping_total = 0.0
@@ -56,7 +67,7 @@ def estimate_budget(itinerary: Itinerary, travelers_count: int, travel_style: st
     transport_total = 0.0
 
     for activity in itinerary.all_activities():
-        cost = _estimate_activity_cost(activity, tier) * travelers_count
+        cost = _estimate_activity_cost(activity, tier, rate) * travelers_count
         if activity.category == ActivityCategory.SHOPPING:
             shopping_total += cost
         elif activity.category == ActivityCategory.FOOD:
@@ -66,8 +77,12 @@ def estimate_budget(itinerary: Itinerary, travelers_count: int, travel_style: st
         else:
             activities_total += cost
 
-    hotels = _HOTEL_NIGHTLY_INR[tier] * nights * max(1, (travelers_count + 1) // 2)  # ~2 travelers/room
-    flights = _FLIGHT_ESTIMATE_INR[tier] * travelers_count
+    hotels = _HOTEL_NIGHTLY_INR[tier] * nights * max(1, (travelers_count + 1) // 2) / rate  # ~2 travelers/room
+    flights = _FLIGHT_ESTIMATE_INR[tier] * travelers_count / rate
+    food_total = max(food_total, _MEALS_PER_PERSON_DAY_INR[tier] * days * travelers_count / rate)
+    transport_total = max(
+        transport_total, _LOCAL_TRANSPORT_PER_DAY_INR[tier] * days * max(1, (travelers_count + 3) // 4) / rate
+    )
     subtotal = hotels + flights + activities_total + shopping_total + food_total + transport_total
     emergency_buffer = round(subtotal * 0.08, 2)
     taxes = round(subtotal * 0.05, 2)
