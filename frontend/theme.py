@@ -76,6 +76,14 @@ def inject_theme() -> None:
         [data-testid="stSidebar"] * {{
             color: {COLORS['stone']} !important;
         }}
+        /* The input and code boxes are light, so their text must be dark. */
+        [data-testid="stSidebar"] input {{
+            color: {COLORS['ink']} !important;
+            caret-color: {COLORS['ink']};
+        }}
+        [data-testid="stSidebar"] code {{
+            background: rgba(255, 255, 255, 0.12);
+        }}
         [data-testid="stSidebar"] .stRadio label {{
             font-family: 'Work Sans', sans-serif;
         }}

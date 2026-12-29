@@ -32,7 +32,7 @@ st.set_page_config(
     page_title="AI Traveller",
     page_icon="\U0001F9ED",  # compass emoji
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",  # collapsed on phones, where it covers the page
 )
 
 inject_theme()

@@ -361,7 +361,7 @@ def run_summary_agent(state: TripState) -> dict:
         itinerary = state.get("itinerary")
         destination = (itinerary.destination if itinerary else None) or "your destination"
         style = (state.get("trip_request").travel_style if state.get("trip_request") else None) or "standard"
-        interests = ", ".join((state.get("trip_request").interests if state.get("trip_request") else None) or []) or "none"
+        interests = ", ".join((state.get("trip_request").interests if state.get("trip_request") else None) or [])
 
         itinerary_text = ""
         if itinerary:
@@ -399,7 +399,7 @@ def run_summary_agent(state: TripState) -> dict:
             f"Budget Breakdown:\n{budget_text}\n\n"
             f"Travel Request Details:\n"
             f"- Travel Style: {style}\n"
-            f"- Interests: {interests}\n\n"
+            f"- Interests: {interests or 'none'}\n\n"
             f"Generate a professional, fully complete TripSummary object."
         )
 

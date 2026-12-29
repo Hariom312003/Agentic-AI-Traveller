@@ -24,10 +24,9 @@ def render() -> None:
 
         try:
             health = api_client.health()
-            cols = st.columns(3)
+            cols = st.columns(2)
             cols[0].metric("Knowledge base documents", health["vector_store_documents"])
             cols[1].metric("Configured LLM providers", len(health["configured_providers"]))
-            cols[2].metric("Environment", health["environment"])
             if not health["configured_providers"]:
                 st.warning(
                     "No LLM provider API keys are configured yet — the system will still work end-to-end "

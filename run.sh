@@ -4,6 +4,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Install once, before the API and the UI would both try to.
+if [ ! -d "venv" ] && [ -z "${VIRTUAL_ENV:-}" ]; then
+    echo "No virtualenv detected — creating ./venv (first run only)..."
+    python3 -m venv venv
+    ./venv/bin/pip install --upgrade pip -q
+    ./venv/bin/pip install -r requirements.txt -q
+fi
+
 ./run_api.sh &
 API_PID=$!
 

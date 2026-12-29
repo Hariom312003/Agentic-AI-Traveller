@@ -75,9 +75,10 @@ class GroqProvider(LLMProvider):
             messages.append({"role": "system", "content": system_prompt})
         messages.append({"role": "user", "content": prompt})
 
+        extra = {"reasoning_effort": "low"} if "gpt-oss" in self.model else {}
         try:
             completion = client.chat.completions.create(
-                model=self.model, messages=messages, temperature=temperature, max_tokens=max_tokens
+                model=self.model, messages=messages, temperature=temperature, max_tokens=max_tokens, **extra
             )
         except groq_sdk.RateLimitError as exc:
             raise RateLimitError(str(exc)) from exc
