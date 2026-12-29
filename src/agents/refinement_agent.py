@@ -25,7 +25,7 @@ SYSTEM_PROMPT = """You are the Refinement agent of a travel planning system. You
 ONE existing day of an itinerary and an editing instruction. Regenerate ONLY that single
 day as JSON matching the requested change. Keep the same `day_number`. Do not reference or
 assume anything about other days — you cannot see them and your output only replaces this
-one day.
+one day. `estimated_cost` is the activity fee for ONE traveler, without meals or transport.
 """
 
 

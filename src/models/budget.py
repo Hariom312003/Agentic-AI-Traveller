@@ -30,6 +30,10 @@ class BudgetBreakdown(BaseModel):
             2,
         )
 
+    def fixed_costs(self) -> float:
+        """What changing activities cannot reduce, with the 8% buffer and 5% taxes."""
+        return round((self.flights + self.hotels + self.food + self.local_transport) * 1.13, 2)
+
     def per_day(self, duration_days: int) -> float:
         if duration_days <= 0:
             return 0.0

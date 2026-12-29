@@ -33,10 +33,10 @@ def _render_form() -> None:
         with col1:
             destination = st.text_input("Destination (optional if described above)")
             duration_days = st.number_input(
-                "Duration (days)", min_value=1, max_value=30, value=None, placeholder="from description, else 4")
+                "Duration (days)", min_value=1, max_value=30, value=None, placeholder="auto")
         with col2:
             travelers_count = st.number_input(
-                "Travelers", min_value=1, max_value=20, value=None, placeholder="from description, else 1")
+                "Travelers", min_value=1, max_value=20, value=None, placeholder="auto")
             travel_style = st.selectbox(
                 "Travel style", ["", "budget", "mid-range", "luxury", "backpacking", "honeymoon", "family", "business", "adventure"],
             )
