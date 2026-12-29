@@ -1,4 +1,4 @@
-from src.agents.budget_agent import estimate_budget
+from src.agents.budget_agent import default_style, estimate_budget
 from src.agents.rewards_agent import build_rewards_summary
 from src.models.itinerary import Activity, ActivityCategory, Day, Itinerary, TimeSlotName
 from src.models.validation import IssueCategory, IssueSeverity, ValidationIssue, ValidationReport
@@ -40,3 +40,10 @@ def test_no_replan_when_only_fixed_costs_break_the_budget():
     overflow = ValidationIssue(category=IssueCategory.BUDGET_OVERFLOW, severity=IssueSeverity.CRITICAL, message="x")
     assert ValidationReport(is_valid=False, issues=[overflow]).needs_replan()
     assert not ValidationReport(is_valid=False, issues=[overflow], budget_unfixable=True).needs_replan()
+
+
+def test_a_tight_budget_with_no_style_uses_budget_prices():
+    assert default_style(20000, 3, 2, "INR") == "budget"
+    assert default_style(200, 3, 2, "USD") == "budget"
+    assert default_style(200000, 3, 2, "INR") == "standard"
+    assert default_style(None, 3, 2, "INR") == "standard"

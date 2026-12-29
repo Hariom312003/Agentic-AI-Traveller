@@ -100,6 +100,18 @@ def estimate_budget(itinerary: Itinerary, travelers_count: int, travel_style: st
     )
 
 
+def default_style(budget: float | None, duration_days: int | None, travelers_count: int | None, currency: str) -> str:
+    """The style to assume when the traveller names none: "budget" when their
+    budget can't cover even flights, hotels, meals and transport at mid-range prices."""
+    if not budget:
+        return "standard"
+    days, travelers = duration_days or 3, travelers_count or 1
+    empty_trip = Itinerary(
+        itinerary_id="basics", destination="-", duration_days=days, travelers_count=travelers, days=[]
+    )
+    return "budget" if estimate_budget(empty_trip, travelers, None, currency).total > budget else "standard"
+
+
 def run_budget_agent(state: TripState) -> dict:
     with track_agent("budget_agent") as handle:
         itinerary = state["itinerary"]

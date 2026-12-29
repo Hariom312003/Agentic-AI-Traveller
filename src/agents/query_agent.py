@@ -16,6 +16,7 @@ import re
 
 from pydantic import BaseModel, Field
 
+from src.agents.budget_agent import default_style
 from src.agents.common import SchemaGenerationError, generate_structured
 from src.llm.router import AllProvidersExhaustedError
 from src.models.request import TripRequest
@@ -170,8 +171,10 @@ def run_query_agent(state: TripState) -> dict:
         )
         if not merged.destination:
             merged.destination = "your destination"
-        if not merged.travel_style:
-            merged.travel_style = "standard"
+        if not merged.travel_style or merged.travel_style.lower() == "standard":
+            merged.travel_style = default_style(
+                merged.budget_amount, merged.duration_days, merged.travelers_count, merged.budget_currency or "INR"
+            )
             
         # interests/food_preferences/constraints should union, not just prefer one side
         merged.interests = list(dict.fromkeys([*trip_request.interests, *extracted.interests]))
