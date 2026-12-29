@@ -3,6 +3,7 @@
 ## Contents
 - [Local installation](#local-installation)
 - [Docker deployment](#docker-deployment)
+- [Cloud deployment](#cloud-deployment)
 - [Configuration reference](#configuration-reference)
 - [Production considerations](#production-considerations)
 - [Troubleshooting](#troubleshooting)
@@ -13,8 +14,8 @@
 Requires Python 3.11+ (developed and tested against 3.12).
 
 ```bash
-git clone <this-repo>
-cd ai_traveller
+git clone https://github.com/Hariom312003/Agentic-AI-Traveller.git
+cd Agentic-AI-Traveller
 python3 -m venv venv
 source venv/bin/activate            # Windows: venv\Scripts\activate
 pip install -r requirements.txt
@@ -67,6 +68,27 @@ To run just the API (e.g. behind your own frontend):
 ```bash
 docker build --target api -t ai-traveller-api .
 docker run -p 8000:8000 --env-file .env -v ai_traveller_data:/app/data -v ai_traveller_chroma:/app/chroma_db ai-traveller-api
+```
+
+## Cloud deployment
+
+The API can run on [Render](https://render.com) and the UI on [Streamlit Community Cloud](https://share.streamlit.io).
+
+**API on Render**
+
+1. In Render, choose **New > Blueprint** and connect this repository. Render reads `render.yaml`.
+2. Set `GEMINI_API_KEY` in the service environment.
+3. Deploy, then copy the service URL.
+
+The blueprint builds with `pip install -r requirements.txt && python scripts/ingest_data.py` and starts `uvicorn src.api.main:app --host 0.0.0.0 --port $PORT`.
+
+**UI on Streamlit Community Cloud**
+
+1. Create a new app from this repository with branch `main` and main file `app.py`.
+2. Under **Advanced settings > Secrets**, point the UI at your API:
+
+```toml
+API_BASE_URL = "https://<your-service>.onrender.com"
 ```
 
 ## Configuration reference
