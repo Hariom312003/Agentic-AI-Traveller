@@ -1,168 +1,139 @@
-# AI Traveller 🗺️
+# AI Traveller
 
-🚀 **Live Application Link:** **[https://agentic-ai-traveller-mnxaqh4vchmkjxdsxkbegz.streamlit.app/](https://agentic-ai-traveller-mnxaqh4vchmkjxdsxkbegz.streamlit.app/)**
+Describe a trip in plain words. A multi-agent LangGraph pipeline returns a day-by-day plan with a budget, which you can then refine or roll back.
 
-[![Python Version](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue.svg)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green.svg)](https://fastapi.tiangolo.com/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.38-red.svg)](https://streamlit.io/)
-[![LangGraph](https://img.shields.io/badge/LangGraph-1.2.9-orange.svg)](https://github.com/langchain-ai/langgraph)
+[![CI](https://github.com/Hariom312003/Agentic-AI-Traveller/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Hariom312003/Agentic-AI-Traveller/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/Hariom312003/Agentic-AI-Traveller/pulls)
 
-AI Traveller is an enterprise-grade **Agentic AI Travel Planner** built using a multi-agent orchestration pattern on top of **LangGraph**. The system leverages **Dynamic RAG (Retrieval-Augmented Generation)**, **Stateful Memory**, **Circuit-Breaker Protected Multi-LLM Routing**, and a **Self-Evaluation Critic Loop** to construct highly personalized, geographically optimized, and budget-aligned travel itineraries.
+**[Live demo](https://agentic-ai-traveller-mnxaqh4vchmkjxdsxkbegz.streamlit.app/)**: free hosting that sleeps when idle, so the first load can take a minute.
 
----
+<img src="docs/images/trip-plan.png" width="720" alt="Trip overview, summary and highlights for a four-day plan for Goa">
 
-## 🌍 Production Deployment Guide
+<sub>Screenshot of a local run in offline mode (no API keys), using the curated data for Goa.</sub>
 
-Deploying the system to production involves deploying the **FastAPI Backend** (on **Render**) and the **Streamlit Frontend** (on **Streamlit Community Cloud**).
+## Why
 
-### 1. Deploy the Backend on Render
-Render reads the `render.yaml` file in this repository to configure the environment automatically.
+A single prompt to an LLM tends to invent places, ignore the budget and forget what you asked for. This project splits planning into agents, grounds the planner in retrieved destination data, and checks the result before showing it.
 
-1. Create a free account on **[Render.com](https://render.com/)**.
-2. Click **New +** in the dashboard and select **Blueprint**.
-3. Connect your GitHub repository: `Hariom312003/Agentic-AI-Traveller`.
-4. Render will automatically detect the configuration from `render.yaml`:
-   * **Name**: `agentic-ai-traveller-backend`
-   * **Environment**: `Python 3`
-   * **Build Command**: `pip install -r requirements.txt && python scripts/ingest_data.py` (installs libraries and builds the seed database).
-   * **Start Command**: `uvicorn src.api.main:app --host 0.0.0.0 --port $PORT`
-5. In the Render environment configuration, enter your **NEW Gemini API Key** under the key `GEMINI_API_KEY`.
-6. Click **Deploy**. Copy your deployed service URL once the build succeeds (e.g. `https://agentic-ai-traveller-backend.onrender.com`).
-
----
-
-### 2. Deploy the Frontend on Streamlit Community Cloud
-
-1. Log in to **[Streamlit Community Cloud](https://share.streamlit.io/)**.
-2. Click **New app** and connect your GitHub repository `Hariom312003/Agentic-AI-Traveller`.
-3. Configure the app details:
-   * **Main file path**: `app.py`
-   * **Branch**: `main`
-4. Expand the **Advanced settings** section at the bottom.
-5. In the **Secrets** textbox, define the API URL to connect the frontend to your Render backend:
-   ```toml
-   API_BASE_URL = "https://agentic-ai-traveller.onrender.com"
-   ```
-6. Click **Deploy**.
-
----
-
-## 🗺️ Project Architecture Overview
+## How it works
 
 ```mermaid
-graph TD
-    User([User Prompt]) --> QueryAgent[Query Agent: Input Safety & Extraction]
-    
-    subgraph Multi-Agent Graph
-        QueryAgent --> MemoryAgent[Memory Agent: Personalization Retrieval]
-        MemoryAgent --> RAGAgent[RAG Agent: Worldwide Knowledge Acquisition]
-        RAGAgent --> PlannerAgent[Planner Agent: Geographic & Theme Optimization]
-        PlannerAgent --> BudgetAgent[Budget Agent: Local Estimator & Costing]
-        BudgetAgent --> RewardsAgent[Rewards Agent: Illustrative Savings Registry]
-        RewardsAgent --> ValidatorAgent[Validator Agent: Hard Constraints Audit]
-        
-        ValidatorAgent -- Replan Needed --> PlannerAgent
-        ValidatorAgent -- Constraints Met --> EvaluatorAgent[Evaluator Agent: Self-Critic Loop]
-        
-        EvaluatorAgent -- Score < 8.5 & Attempts < 3 --> PlannerAgent
-        EvaluatorAgent -- Score >= 8.5 --> MemoryUpdate[Memory Update Agent: Preference Persistence]
-    end
-    
-    MemoryUpdate --> SummaryAgent[Summary Agent: Conversational Narrative]
-    SummaryAgent --> UI[Streamlit Interactive Dashboard]
-    
-    subgraph Dynamic RAG Engine
-        RAGAgent --> WikiRetriever[Wikivoyage / Wikipedia Scraping API]
-        WikiRetriever --> VectorStore[(ChromaDB Vector Store)]
-        WikiRetriever --> LexicalStore[(BM25 Lexical Store)]
-    end
+flowchart TD
+    U([Trip request]) --> Q[Query<br/>safety + extraction]
+    Q --> M[Memory<br/>preferences]
+    M --> R[Retrieval<br/>destination data]
+    R --> P[Planner]
+    P --> B[Budget]
+    B --> W[Rewards]
+    W --> V{Validator}
+    V -->|hard issues| P
+    V --> E{Evaluator}
+    E -->|score below 8.5| P
+    E --> MU[Save preferences]
+    MU --> S[Summary]
+    S --> A([Plan + budget])
 ```
 
----
+- **Validator** checks constraints such as duplicate activities (fuzzy matching) and sends the plan back to the planner when they fail.
+- **Evaluator** is a rule-based score out of 10 for variety, route efficiency, interest match and budget. Retries are capped.
+- **Refinement** runs a second, smaller graph (refine, validate, summarise) on the saved plan.
 
-## 🌟 Key Features
+## Features
 
-### 1. Multi-Agent Orchestration & Workflow
-- **LangGraph Workflow**: Programmed as a stateful compiled graph with explicit checkpointing.
-- **Self-Evaluation Critic**: A critic loop that evaluates each generated itinerary's diversity, routing efficiency, user preference alignment, and budget compliance on a scale of `0.0 - 10.0`. It automatically replans up to 3 times if the score is below `8.5`.
-- **Constraint Validator**: Audits slot overlaps, coordinate consistency, and duplicate attractions using RapidFuzz matching.
+- Free-text requests or a structured form
+- Curated data for 13 destinations, with Wikivoyage and Wikipedia retrieval for others
+- Hybrid retrieval: BM25 and vector search fused with Reciprocal Rank Fusion, then a metadata rerank
+- Day grouping by K-Means and nearest-neighbour ordering of stops (curated destinations)
+- Provider failover with a circuit breaker across Gemini, Groq, OpenRouter, OpenAI and Anthropic
+- Rule-based fallback planner, so the app runs with no API key
+- Refine and roll back using SQLite checkpoints; remembers preferences between trips
+- Map view, PDF export and an agent monitor page
 
-### 2. Intelligent Dynamic RAG & Knowledge Acquisition
-- **On-the-Fly Scraping**: Automatically checks local database caches. For uncached destinations, it executes web extraction across Wikivoyage and Wikipedia API endpoints.
-- **Hybrid Retrieval**: Combines sparse lexical matching (BM25) with dense vector embeddings (ChromaDB) to ground planners in real local attractions.
-- **Centroid-Based Route Optimization**: Replaces missing attraction coordinates with clustered daily centroid coordinate averages, optimizing the Nearest Neighbor Traveling Salesperson (TSP) routing.
+Card offers in the rewards view are **illustrative examples**, not real offers.
 
-### 3. Concurrency Resilience & Safety Shields
-- **Multi-LLM Failover Registry**: Implements a thread-safe registry that routes from Gemini (Primary) -> Groq -> OpenRouter -> Claude -> OpenAI -> Offline Fallback Planner.
-- **Circuit Breaker Registry**: Temporarily blocks failing or rate-limited APIs (e.g. 429 RESOURCE_EXHAUSTED) with a cooldown period, gracefully degrading execution to rule-based fallback planners instead of crashing.
-- **Input Safety Filter**: Protects the system against prompt injections (e.g. `Ignore previous instructions`) and symbol/emoji-only queries (e.g. `🏖️🏖️🏖️🏖️`).
+## Tech stack
 
----
+Python, LangGraph, FastAPI, Streamlit, ChromaDB, rank-bm25, RapidFuzz, Pydantic, SQLite, Folium, Docker, GitHub Actions.
 
-## 📁 Repository Structure
+## Quick start
 
-```
-Agentic-AI-Traveller/
-├── data/                      # Curated destination seed files & JSON models
-├── frontend/                  # Streamlit application layout and views
-│   ├── api_client.py          # API wrappers for FastAPI endpoints
-│   ├── main.py                # Streamlit entry point
-│   └── views/                 # View tabs (trip planner, log monitor, memory dashboard)
-├── src/                       # Backend Source Code
-│   ├── agents/                # LangGraph Node Agents (Planner, Critic, Safety, etc.)
-│   ├── api/                   # FastAPI routes, schemas, and app lifecycles
-│   ├── graph/                 # LangGraph workflow configurations and checkpointers
-│   ├── llm/                   # Multi-LLM Routing and Circuit Breakers
-│   ├── models/                # Pydantic schemas and state definitions
-│   ├── planning_engine/       # Route optimization, K-Means clustering, and TSP solvers
-│   ├── rag/                   # Embeddings, chunking, and Wikipedia retrievers
-│   └── validation/            # Hard constraints and input safety validators
-├── render.yaml                # Render Blueprint deployment configuration
-├── tests/                     # Unit and Integration test suite
-├── Dockerfile                 # Production Docker build
-├── docker-compose.yml         # Local container configurations
-├── run.sh                     # Unified local start helper script
-├── requirements.txt           # Python pinned dependencies
-└── LICENSE                    # MIT License
-```
+You need Python 3.11 or newer.
 
----
-
-## ⚙️ Installation & Setup (Local)
-
-### 1. Clone the Repository
 ```bash
 git clone https://github.com/Hariom312003/Agentic-AI-Traveller.git
 cd Agentic-AI-Traveller
+
+python3 -m venv venv
+source venv/bin/activate          # on Windows, use WSL
+pip install -r requirements.txt
+
+cp .env.example .env              # API keys are optional
+./run.sh                          # API on :8000, UI on http://localhost:8501
 ```
 
-### 2. Configure Environment Variables
-Copy `.env.example` to `.env`:
+Install the requirements before the first `./run.sh`. The script starts the UI after 30 seconds, which is not enough for a first-time install.
+
+With Docker: `cp .env.example .env && docker compose up --build` (API on port 8010).
+
+### Configuration
+
+Set these in `.env` (all optional; see [`.env.example`](.env.example)):
+
+| Variable | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | LLM providers |
+| `LLM_PROVIDER_PRIORITY` | Order in which providers are tried |
+| `EMBEDDING_PROVIDER` | `local` (hashing vectorizer, default in `.env.example`), `gemini` or `openai` |
+
+### Tests
+
 ```bash
-cp .env.example .env
-```
-Provide your API keys inside `.env`:
-```ini
-GEMINI_API_KEY=your_gemini_key_here
+EMBEDDING_PROVIDER=local pytest
 ```
 
-### 3. Fast Startup
+## API
+
+Interactive docs are at `/docs` on the API server.
+
+| Method and path | Purpose |
+| --- | --- |
+| `POST /plan` | Create a plan from `raw_query` plus optional fields |
+| `POST /refine` | Change an existing plan |
+| `POST /rollback` | Return to an earlier version |
+| `GET /memory/{user_id}` | Stored preferences |
+| `GET /providers/status` | Provider and circuit-breaker state |
+| `GET /health` | Health check |
+
 ```bash
-chmod +x run.sh
-./run.sh
+curl -X POST http://localhost:8000/plan -H 'content-type: application/json' \
+  -d '{"raw_query": "beaches and local food", "destination": "Goa", "duration_days": 4, "travelers_count": 2}'
 ```
 
----
+## Project structure
 
-## 🧪 Testing
-
-```bash
-pytest
+```text
+app.py, frontend/   Streamlit UI
+src/agents/         One module per agent
+src/graph/          LangGraph plan and refine graphs
+src/rag/            Acquisition, chunking, hybrid retrieval
+src/llm/            Provider router and circuit breaker
+src/memory/         Preference memory
+src/validation/     Input safety and plan checks
+data/               Curated destinations
+tests/              Test suite
+docs/               Architecture, workflow, API and deployment notes
 ```
 
----
+## Limitations and next steps
 
-## 📜 License
-MIT License - see [LICENSE](LICENSE) for details.
+- Offline mode builds plans from curated data and templates. For destinations without curated data it can repeat activities, which the validator flags.
+- Prices are estimates. There is no live booking, opening-hours or traffic data.
+- The default local embeddings are lexical, not semantic.
+
+## Documentation
+
+[Architecture](docs/architecture.md) · [Workflow](docs/workflow.md) · [API](docs/api.md) · [Deployment](docs/deployment.md)
+
+Licensed under [MIT](LICENSE).
+
+**Author:** [Hariom Gupta](https://github.com/Hariom312003)
