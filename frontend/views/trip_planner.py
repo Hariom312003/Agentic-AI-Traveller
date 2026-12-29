@@ -32,9 +32,11 @@ def _render_form() -> None:
         col1, col2, col3 = st.columns(3)
         with col1:
             destination = st.text_input("Destination (optional if described above)")
-            duration_days = st.number_input("Duration (days)", min_value=1, max_value=30, value=4)
+            duration_days = st.number_input(
+                "Duration (days)", min_value=1, max_value=30, value=None, placeholder="from description, else 4")
         with col2:
-            travelers_count = st.number_input("Travelers", min_value=1, max_value=20, value=2)
+            travelers_count = st.number_input(
+                "Travelers", min_value=1, max_value=20, value=None, placeholder="from description, else 1")
             travel_style = st.selectbox(
                 "Travel style", ["", "budget", "mid-range", "luxury", "backpacking", "honeymoon", "family", "business", "adventure"],
             )
@@ -53,12 +55,13 @@ def _render_form() -> None:
             st.error("Please describe your trip or at least enter a destination.")
             return
 
+        length = f"{duration_days} day " if duration_days else ""
         payload = {
-            "raw_query": raw_query.strip() or f"Plan a {duration_days} day trip to {destination}",
+            "raw_query": raw_query.strip() or f"Plan a {length}trip to {destination}",
             "user_id": st.session_state.user_id,
             "destination": destination.strip() or None,
-            "duration_days": int(duration_days),
-            "travelers_count": int(travelers_count),
+            "duration_days": int(duration_days) if duration_days else None,
+            "travelers_count": int(travelers_count) if travelers_count else None,
             "travel_style": travel_style or None,
             "budget_amount": float(budget_amount) if budget_amount else None,
             "budget_currency": budget_currency,
@@ -393,7 +396,8 @@ def _render_result(result: dict) -> None:
             st.warning(w)
 
     if validation and not validation.get("is_valid", True):
-        st.error("This itinerary has unresolved critical validation issues — consider regenerating or refining it.")
+        problems = [i["message"] for i in validation.get("issues", []) if i["severity"] == "critical"]
+        st.error(f"Check this itinerary: {'; '.join(problems)}. Regenerate or refine it.")
     elif validation and validation.get("issues"):
         with st.expander(f"ℹ️ {len(validation['issues'])} validation note(s)"):
             for issue in validation["issues"]:

@@ -54,3 +54,16 @@ def test_keyword_fallback_handles_no_recognizable_fields_gracefully():
     fields = _keyword_fallback_extract("Surprise me")
     assert fields.destination is None
     assert fields.duration_days is None
+
+
+def test_keyword_fallback_reads_group_size_and_length():
+    fields = _keyword_fallback_extract("Plan a five day trip to Jaipur for two people")
+    assert (fields.duration_days, fields.travelers_count) == (5, 2)
+    assert _keyword_fallback_extract("Goa with 3 friends for 4 days").travelers_count == 3
+    assert _keyword_fallback_extract("a family of 4 in Manali").travelers_count == 4
+
+
+def test_keyword_fallback_does_not_read_a_trip_length_as_a_group_size():
+    fields = _keyword_fallback_extract("Visit Goa for 5 days under ₹40000")
+    assert fields.duration_days == 5
+    assert fields.travelers_count is None

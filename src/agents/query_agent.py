@@ -31,7 +31,16 @@ Rules:
 - Never invent a budget, duration, or destination that wasn't mentioned.
 """
 
-_DURATION_RE = re.compile(r"(\d+)\s*[- ]?\s*(day|days|night|nights)", re.IGNORECASE)
+_NUMBER_WORDS = {word: n for n, word in enumerate(
+    "one two three four five six seven eight nine ten".split(), start=1)}
+_NUMBER = r"(\d{1,2}|" + "|".join(_NUMBER_WORDS) + ")"
+_DURATION_RE = re.compile(rf"\b{_NUMBER}\s*[- ]?\s*(day|days|night|nights)\b", re.IGNORECASE)
+# "for two", "family of 4", "3 friends" -- but not "for 5 days".
+_TRAVELERS_RE = re.compile(
+    rf"\b(?:for|family of|group of)\s+{_NUMBER}\b(?!\s*[- ]?\s*(?:day|night|week|month))"
+    rf"|\b{_NUMBER}\s+(?:people|persons|adults|travell?ers|friends|of us)\b",
+    re.IGNORECASE,
+)
 _BUDGET_RE = re.compile(r"(?:under|within|budget of|around)?\s*[₹$€£]\s?([\d,]+)", re.IGNORECASE)
 # Catches "trip to Goa", "vacation in Tokyo", "for Paris" etc — a best-effort
 # proper-noun grab, not NER. Good enough as a fallback because it only needs
@@ -89,6 +98,10 @@ def _guess_destination(raw_query: str) -> str | None:
     return None
 
 
+def _to_number(text: str) -> int:
+    return _NUMBER_WORDS.get(text.lower()) or int(text)
+
+
 def _keyword_fallback_extract(raw_query: str) -> ExtractedFields:
     """Zero-LLM safety net: a destination is the one field the rest of the
     pipeline cannot proceed without, so we try hard to recover at least
@@ -97,7 +110,10 @@ def _keyword_fallback_extract(raw_query: str) -> ExtractedFields:
     fields.destination = _guess_destination(raw_query)
     duration_match = _DURATION_RE.search(raw_query)
     if duration_match:
-        fields.duration_days = int(duration_match.group(1))
+        fields.duration_days = _to_number(duration_match.group(1))
+    travelers_match = _TRAVELERS_RE.search(raw_query)
+    if travelers_match:
+        fields.travelers_count = _to_number(travelers_match.group(1) or travelers_match.group(2)) or None
     budget_match = _BUDGET_RE.search(raw_query)
     if budget_match:
         fields.budget_amount = float(budget_match.group(1).replace(",", ""))

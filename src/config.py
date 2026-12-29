@@ -47,14 +47,14 @@ class Settings(BaseSettings):
         "gemini,groq,openrouter,gemini_backup,groq_backup,openai,anthropic"
     )
 
-    gemini_model: str = "gemini-flash-latest"
-    groq_model: str = "llama-3.3-70b-versatile"
-    openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
+    gemini_model: str = "gemini-3.5-flash-lite"  # the larger Flash models allow few free requests
+    groq_model: str = "openai/gpt-oss-120b"
+    openrouter_model: str = "openrouter/free"  # routes to whichever free model is available
     openai_model: str = "gpt-4o-mini"
     anthropic_model: str = "claude-sonnet-5"
 
     embedding_provider: Literal["gemini", "openai", "local"] = "gemini"
-    embedding_model: str = "text-embedding-004"
+    embedding_model: str = "gemini-embedding-2"
     embedding_dimensions: int = 384  # used by the local fallback embedder
 
     # ---- Resilience tuning ----
