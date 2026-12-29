@@ -20,6 +20,7 @@ def _budget_chart(budget: dict) -> go.Figure:
         labels=labels, values=values, hole=0.55,
         marker=dict(colors=_CHART_COLORS),
         textinfo="label+percent", textfont=dict(family="Work Sans, sans-serif", size=12),
+        automargin=True,  # keeps the labels of thin slices from being cut off
     )])
     fig.update_layout(
         showlegend=False, margin=dict(t=10, b=10, l=10, r=10), height=380,
